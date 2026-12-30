@@ -1,0 +1,7 @@
+{
+  "name": "@yestes/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Planned Expo / React Native client for Yestes (Tiers 1, 2 & 3 — including encrypted on-device Private Vault)."
+}

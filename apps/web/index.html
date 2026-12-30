@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Yestes — Linear Markdown Notes</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">Y</span>
+          <span class="brand-name">Yestes</span>
+          <span class="badge badge-muted">Web · Tiers 2 &amp; 3</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="vault-notice">Private Vault (Tier 1) stays encrypted on native mobile</span>
+          <button type="button" id="new-note-btn" class="btn btn-primary">New note</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" aria-label="Notes navigation">
+          <div class="tier-tabs" role="tablist" aria-label="Storage tier">
+            <button type="button" role="tab" class="tier-tab active" data-tier="all" aria-selected="true">All</button>
+            <button type="button" role="tab" class="tier-tab" data-tier="personal" aria-selected="false">Personal</button>
+            <button type="button" role="tab" class="tier-tab" data-tier="shared" aria-selected="false">Shared</button>
+          </div>
+
+          <div class="sidebar-controls">
+            <label class="sr-only" for="search-input">Search notes</label>
+            <input id="search-input" type="search" placeholder="Search title, body, or #tag…" />
+            <label class="sr-only" for="subject-filter">Filter by subject</label>
+            <select id="subject-filter">
+              <option value="all">All subjects</option>
+              <option value="standalone">Standalone</option>
+              <option value="did">Contacts (DID)</option>
+              <option value="record">Records (StrongRef)</option>
+              <option value="space">Spaces</option>
+            </select>
+          </div>
+
+          <ul id="note-list" class="note-list" aria-label="Notes"></ul>
+        </aside>
+
+        <main class="editor-pane">
+          <div id="empty-state" class="empty-state" hidden>
+            <h1>Select a note or start writing</h1>
+            <p>Linear Markdown notes synced to your PDS Personal Space or shared via Bouncer.</p>
+            <button type="button" id="empty-new-btn" class="btn btn-primary">Create note</button>
+          </div>
+
+          <div id="editor-view" class="editor-view">
+            <div class="editor-toolbar">
+              <div class="editor-meta">
+                <span id="note-tier-badge" class="badge">Personal Synced</span>
+                <span id="note-subject-chip" class="chip" hidden></span>
+                <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>
+              </div>
+              <div class="editor-actions">
+                <div class="view-toggle" role="group" aria-label="Editor view mode">
+                  <button type="button" class="view-btn" data-view="edit">Edit</button>
+                  <button type="button" class="view-btn active" data-view="split">Split</button>
+                  <button type="button" class="view-btn" data-view="preview">Preview</button>
+                </div>
+                <button type="button" id="promote-btn" class="btn btn-secondary">Share…</button>
+                <button type="button" id="delete-btn" class="btn btn-danger-ghost">Delete</button>
+              </div>
+            </div>
+
+            <div class="note-header-fields">
+              <label class="sr-only" for="note-title">Note title</label>
+              <input id="note-title" type="text" class="title-input" placeholder="Untitled note" maxlength="300" />
+              <div class="meta-row">
+                <label class="meta-field">
+                  <span>Tags</span>
+                  <input id="note-tags" type="text" placeholder="work, prep, show-notes" />
+                </label>
+                <label class="meta-field">
+                  <span>Subject</span>
+                  <select id="note-subject-kind">
+                    <option value="none">Standalone</option>
+                    <option value="did">Contact DID</option>
+                    <option value="record">Record AT URI</option>
+                    <option value="space">Space ref</option>
+                  </select>
+                </label>
+                <label id="subject-value-wrap" class="meta-field meta-field-grow" hidden>
+                  <span id="subject-value-label">Target</span>
+                  <input id="note-subject-value" type="text" placeholder="did:plc:…" />
+                </label>
+              </div>
+            </div>
+
+            <div id="editor-split" class="editor-split view-split">
+              <div class="pane-write">
+                <label class="sr-only" for="note-body">Markdown body</label>
+                <textarea id="note-body" class="markdown-input" placeholder="Write linear Markdown here…" spellcheck="true"></textarea>
+              </div>
+              <article id="note-preview" class="pane-preview prose" aria-label="Rendered Markdown preview"></article>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-dialog-title">
+      <h1 id="delete-dialog-title">Delete this note?</h1>
+      <p>This removes the note from the current Space. Shared copies already synced by others cannot be recalled.</p>
+      <form method="dialog" class="dialog-actions">
+        <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button value="delete" class="btn btn-danger">Delete note</button>
+      </form>
+    </dialog>
+
+    <dialog id="promote-dialog" aria-labelledby="promote-dialog-title">
+      <h1 id="promote-dialog-title">Promote note to Shared Space?</h1>
+      <p>This creates a plaintext copy in a Bouncer-managed <code>com.atproto.managedspace</code> visible to everyone allowed by the target policy.</p>
+      <form method="dialog" class="promote-form">
+        <label class="meta-field">
+          <span>Target Space ref</span>
+          <input id="promote-space-input" type="text" required value="at:space/did:plc:demo1234567890abcdef1234/org.phonicfactory.note.space.shared/team" />
+        </label>
+        <div class="dialog-actions">
+          <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+          <button value="promote" class="btn btn-primary">Copy to Shared</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
