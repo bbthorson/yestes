@@ -1,0 +1,87 @@
+{
+  "lexicon": 1,
+  "id": "org.phonicfactory.note.entry",
+  "description": "A simple linear Markdown note stored inside an AT Protocol Space (personalspace or Bouncer-managed managedspace), optionally attached to a DID, record StrongRef, or Space ref.",
+  "defs": {
+    "main": {
+      "type": "record",
+      "description": "A single linear Markdown note entry.",
+      "key": "tid",
+      "record": {
+        "type": "object",
+        "required": ["body", "createdAt"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "maxGraphemes": 150,
+            "description": "Optional short heading for the note."
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 100000,
+            "maxGraphemes": 50000,
+            "description": "Linear UTF-8 Markdown content."
+          },
+          "tags": {
+            "type": "array",
+            "maxLength": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "maxGraphemes": 32
+            },
+            "description": "Optional lightweight tags."
+          },
+          "subject": {
+            "type": "union",
+            "closed": false,
+            "refs": [
+              "#didSubject",
+              "com.atproto.repo.strongRef",
+              "#spaceSubject"
+            ],
+            "description": "Optional entity this note annotates (a person/contact DID, an ATProto record, or a Space ref)."
+          },
+          "audio": {
+            "type": "ref",
+            "ref": "com.atproto.repo.strongRef",
+            "description": "Optional voice-memo embed referencing a dev.antiphony.audio.post record."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Client-declared creation timestamp (ISO 8601)."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "datetime",
+            "description": "Optional client-declared last-edit timestamp (ISO 8601)."
+          }
+        }
+      }
+    },
+    "didSubject": {
+      "type": "object",
+      "description": "Attaches a note to an AT Protocol DID (for example, a contact in Kinship or Dialer).",
+      "required": ["did"],
+      "properties": {
+        "did": {
+          "type": "string",
+          "format": "did"
+        }
+      }
+    },
+    "spaceSubject": {
+      "type": "object",
+      "description": "Attaches a note to an AT Protocol Space ref (at:space/<authority>/<type>/<skey>).",
+      "required": ["spaceRef"],
+      "properties": {
+        "spaceRef": {
+          "type": "string",
+          "maxLength": 1024
+        }
+      }
+    }
+  }
+}
