@@ -1,0 +1,24 @@
+{
+  "name": "yestes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Simple linear Markdown notes on AT Protocol Spaces with zero new backend services.",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @bbthorson/yestes-shared",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.11"
+  }
+}

@@ -1,0 +1,88 @@
+name: Release
+
+# Publishes @bbthorson/yestes-shared via GitHub OIDC Trusted Publishing:
+#   - tag: shared-v<version>
+#
+# One-time setup:
+#   1. Run `npm publish -w @bbthorson/yestes-shared --access public` once from
+#      a logged-in shell (Trusted Publishing cannot create a brand-new package name).
+#   2. On npmjs.com -> package -> Settings -> Trusted Publisher -> GitHub Actions:
+#        Repository:    bbthorson/yestes
+#        Workflow file: release.yml
+
+on:
+  push:
+    tags:
+      - 'shared-v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run every check and pack the tarball, but do not publish'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Read package metadata
+        id: pkg
+        run: |
+          echo "name=$(node -p "require('./packages/shared/package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./packages/shared/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Assert tag matches package version
+        if: github.ref_type == 'tag'
+        run: |
+          EXPECTED="shared-v${{ steps.pkg.outputs.version }}"
+          if [ "$EXPECTED" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match ${{ steps.pkg.outputs.name }} version ${{ steps.pkg.outputs.version }} (expected $EXPECTED)."
+            exit 1
+          fi
+
+      - name: Assert version is not already published
+        run: |
+          PKG="${{ steps.pkg.outputs.name }}@${{ steps.pkg.outputs.version }}"
+          if npm view "$PKG" version >/dev/null 2>&1; then
+            if [ "${{ github.ref_type }}" = "tag" ]; then
+              echo "::error::$PKG is already on npm. Versions are immutable: bump the version."
+              exit 1
+            fi
+            echo "::warning::$PKG is already on npm. A real release would stop here."
+          else
+            echo "$PKG is unclaimed."
+          fi
+
+      - name: Pack (manual runs)
+        if: github.ref_type != 'tag' || inputs.dry_run == true
+        run: npm pack -w "${{ steps.pkg.outputs.name }}" --dry-run
+
+      - name: Publish to npm
+        if: github.ref_type == 'tag' && inputs.dry_run != true
+        run: |
+          VERSION="${{ steps.pkg.outputs.version }}"
+          case "$VERSION" in
+            *-*) npm publish -w "${{ steps.pkg.outputs.name }}" --access public --tag next ;;
+            *)   npm publish -w "${{ steps.pkg.outputs.name }}" --access public ;;
+          esac
